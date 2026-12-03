@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #FAF8F5;
+    color: #2D2A26;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.soft-card {
+  background-color: #FFFFFF;
+  border: 1px solid #ECE8E0;
+  border-radius: 1.5rem;
+  box-shadow: 0 8px 28px -10px rgba(68, 58, 44, 0.06);
+}
+
+.soft-pill-input {
+  background-color: #F6F3EE;
+  border: 1px solid #E6E0D6;
+  border-radius: 1rem;
+  transition: all 0.2s ease;
+}
+
+.soft-pill-input:focus {
+  outline: none;
+  background-color: #FFFFFF;
+  border-color: #8CA894;
+  box-shadow: 0 0 0 4px rgba(140, 168, 148, 0.16);
+}
