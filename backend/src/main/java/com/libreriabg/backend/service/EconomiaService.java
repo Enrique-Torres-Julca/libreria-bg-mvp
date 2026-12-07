@@ -29,7 +29,7 @@ public class EconomiaService {
         LocalDate inicioSemana = hoy.minusDays(6);
 
         Map<Integer, ProductoCatalogo> productosMap = productoRepository.findAll().stream()
-                .collect(Collectors.toMap(ProductoCatalogo::getProductoId, p -> p));
+                .collect(Collectors.toMap(p -> p.getProductoId(), p -> p));
 
         BigDecimal ingHoy = BigDecimal.ZERO, cosHoy = BigDecimal.ZERO;
         int cntHoy = 0;
@@ -130,9 +130,12 @@ public class EconomiaService {
                     .build());
         }
 
-        BigDecimal deudaTotalFiados = clienteFiadoRepository.findByActivoTrueOrderBySaldoActualDesc().stream()
-                .map(ClienteFiado::getSaldoActual)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal deudaTotalFiados = BigDecimal.ZERO;
+        for (ClienteFiado c : clienteFiadoRepository.findByActivoTrueOrderBySaldoActualDesc()) {
+        if (c.getSaldoActual() != null) {
+            deudaTotalFiados = deudaTotalFiados.add(c.getSaldoActual());
+    }
+}
 
         return EconomiaResumenResponse.builder()
                 .hoy(EconomiaResumenResponse.MetricaPeriodo.builder()

@@ -26,4 +26,18 @@ export const api = {
     request(`/ventas/${ventaId}/autorizar-fiado`, { method: 'PATCH', body: JSON.stringify(payload) }),
   actualizarEstado: (ventaId, payload) =>
     request(`/ventas/${ventaId}/estado`, { method: 'PATCH', body: JSON.stringify(payload) }),
+// --- Módulo Stock ---
+  crearProducto: (payload) =>
+    request('/productos', { method: 'POST', body: JSON.stringify(payload) }),
+  ajustarStock: (productoId, payload) =>
+    request(`/productos/${productoId}/stock`, { method: 'PATCH', body: JSON.stringify(payload) }),
+
+  // --- Módulo Fiados ---
+  crearClienteFiado: (payload) =>
+    request('/fiados/clientes', { method: 'POST', body: JSON.stringify(payload) }),
+  movimientoSaldoFiado: (clienteId, payload) =>
+    request(`/fiados/clientes/${clienteId}/saldo`, { method: 'PATCH', body: JSON.stringify(payload) }),
+
+  // --- Módulo Economía ---
+  obtenerResumenEconomia: () => request('/economia/resumen'),
 };
