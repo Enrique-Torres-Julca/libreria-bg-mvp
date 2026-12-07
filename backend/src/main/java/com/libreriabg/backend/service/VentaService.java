@@ -250,7 +250,10 @@ public class VentaService {
             versionRepository.save(version);
         }
 
+        String estadoAnterior = venta.getEstadoGeneral();
         String nuevoEstado = limpiarTexto(req.getNuevoEstado());
+        boolean stockDescontado = false;
+
         if (nuevoEstado != null) {
             if ("NO_CONCRETADA".equals(nuevoEstado)) {
                 String motivo = limpiarTexto(req.getMotivoSinVenta());
@@ -258,7 +261,6 @@ public class VentaService {
                     throw new IllegalArgumentException("Debe seleccionar un motivo para marcar la venta como NO_CONCRETADA.");
                 }
                 venta.setMotivoSinVenta(motivo);
-                // Si tenía fiado autorizado, revertir el saldo del cliente
                 pagoYFiadoRepository.findFirstByVersionIdAndEstadoVigencia(version.getVersionId(), "VIGENTE")
                         .ifPresent(pago -> {
                             if ("FIADO".equals(pago.getTipo()) && "AUTORIZADO".equals(pago.getEstado()) && venta.getClienteId() != null) {
@@ -270,6 +272,19 @@ public class VentaService {
                             pago.setEstado("RECHAZADO");
                             pagoYFiadoRepository.save(pago);
                         });
+            } else if ("ENTREGADA".equals(nuevoEstado) && !"ENTREGADA".equals(estadoAnterior)) {
+                // Descuento automático de stock al concretar la entrega
+                for (VentaItem item : itemRepository.findByVersionId(version.getVersionId())) {
+                    ProductoCatalogo prod = productoRepository.findById(item.getProductoId())
+                            .orElseThrow(() -> new IllegalStateException("Producto no encontrado ID: " + item.getProductoId()));
+                    if (prod.getStockReferencial() < item.getCantidad()) {
+                        throw new IllegalStateException("Stock insuficiente para entregar " + prod.getNombre()
+                                + " (disponible: " + prod.getStockReferencial() + ", pedido: " + item.getCantidad() + ").");
+                    }
+                    prod.setStockReferencial(prod.getStockReferencial() - item.getCantidad());
+                    productoRepository.save(prod);
+                }
+                stockDescontado = true;
             }
             venta.setEstadoGeneral(nuevoEstado);
         } else if (Boolean.TRUE.equals(version.getStockVerificado()) && "EN_PROCESO".equals(venta.getEstadoGeneral())) {
@@ -278,10 +293,13 @@ public class VentaService {
 
         ventaRepository.save(venta);
 
+        String extraDetalle = stockDescontado
+                ? " (Stock descontado automáticamente)"
+                : (Boolean.TRUE.equals(version.getStockVerificado()) ? " (Stock físico verificado)" : "");
+
         registrarAuditoria("CAMBIO_ESTADO_VENTA", ventaId,
                 req.getUsuarioId() != null ? req.getUsuarioId() : 1, "EXITO",
-                venta.getCodigoVenta() + " actualizada a estado " + venta.getEstadoGeneral()
-                        + (Boolean.TRUE.equals(version.getStockVerificado()) ? " (Stock físico verificado)" : ""));
+                venta.getCodigoVenta() + " actualizada a estado " + venta.getEstadoGeneral() + extraDetalle);
 
         return obtenerDetallePorId(ventaId);
     }

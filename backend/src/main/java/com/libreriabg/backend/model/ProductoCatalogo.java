@@ -25,6 +25,9 @@ public class ProductoCatalogo {
     @Column(name = "PrecioUnitario", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioUnitario;
 
+    @Column(name = "CostoUnitario", nullable = false, precision = 10, scale = 2)
+    private BigDecimal costoUnitario = BigDecimal.ZERO;
+
     @Column(name = "StockReferencial", nullable = false)
     private Integer stockReferencial;
 
